@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIMULASI Streaming</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Palette: Baby Blue & Soft Pastel */
+    --bg: #f0f5fa;
+    --panel: #ffffff;
+    --panel-2: #f7fafc;
+    --line: #e2e8f0;
+    --ink: #1e293b;
+    --muted: #64748b;
+    
+    /* Aksentuasi Warna */
+    --blue-primary: #3b82f6;
+    --blue-light: #60a5fa;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --disp: 'Bricolage Grotesque', sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:14px}
+  body {
+    /* Gradasi Baby Blue */
+    background-image: 
+      linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #e0e7ff 100%);
+    min-height:100vh; padding:28px 22px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* Header */
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;
+    border-bottom:2px solid rgba(226, 232, 240, 0.7);padding-bottom:18px;margin-bottom:22px}
+  .title{font-family:var(--disp);font-weight:800;font-size:30px;letter-spacing:-.02em;line-height:1.05;color: #0f172a}
+  .title .z{color:var(--blue-primary); text-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);}
+  .subtitle{color:var(--muted);font-size:12.5px;margin-top:6px;max-width:650px;line-height:1.5}
+  .badge{font-size:11px;color:var(--ink);background: var(--panel); border:1px solid var(--line);border-radius:999px;
+    padding:6px 12px;white-space:nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.04)}
+  .badge b{color:var(--blue-primary)}
+
+  /* Algorithm switch */
+  .algobar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+  .algobar .lbl{color:var(--muted);font-size:12px;margin-right:4px;font-weight: 700}
+  .algo{
+    appearance:none;cursor:pointer;border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);font-family:var(--mono);font-size:12.5px;font-weight:600;
+    padding:9px 14px;border-radius:10px;transition:.18s; box-shadow: 0 2px 4px rgba(0,0,0,0.02)}
+  .algo:hover{border-color:var(--blue-light);color:var(--ink)}
+  .algo.active{background: linear-gradient(135deg, var(--blue-primary), var(--blue-light)); color:#ffffff; border:none; font-weight:700;
+    box-shadow:0 4px 14px rgba(59, 130, 246, 0.3)}
+  .algo-desc{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--blue-primary);
+    border-radius:10px;padding:12px 14px;color:var(--ink);font-size:12.5px;line-height:1.55;margin:8px 0 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03)}
+  .algo-desc b{color:var(--blue-primary)}
+
+  /* Servers Grid */
+  .servers{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:8px}
+  @media(max-width:780px){.servers{grid-template-columns:1fr}}
+  .server{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;
+    position:relative;overflow:hidden;transition:.25s; box-shadow: 0 6px 16px rgba(0,0,0,0.04)}
+  .server.down{border-color:var(--red);background: #fff5f5;}
+  .srv-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .srv-name{font-family:var(--disp);font-weight:800;font-size:19px; color: #0f172a}
+  .srv-host{color:var(--muted);font-size:11px}
+  .conn-count{text-align:right}
+  .conn-count .n{font-family:var(--disp);font-weight:800;font-size:20px;line-height:1;}
+  .conn-count .t{color:var(--muted);font-size:9px;letter-spacing:.04em;font-weight: 700}
+
+  /* Status Bar */
+  .cpu-wrap{margin:6px 0 14px}
+  .cpu-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}
+  .cpu-top .pct{font-weight:700;color:var(--ink)}
+  .cpu-track{height:12px;background:#f1f5f9;border:1px solid var(--line);border-radius:7px;overflow:hidden;position:relative}
+  .cpu-fill{height:100%;width:0;border-radius:6px;transition:width .4s ease, background .3s}
+  .ovl-tag{display:none;margin-top:8px;font-size:11px;font-weight:700;color:var(--red);align-items:center;gap:6px}
+  .ovl-tag .dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink .7s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .server.down .ovl-tag{display:flex}
+
+  /* Interior container elements */
+  .conns{display:flex;flex-direction:column;gap:7px;min-height:30px}
+  .empty{color:var(--muted); font-size:12px;font-style:italic;padding:6px 0}
+  
+  /* Controls Panel */
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:22px 0;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.04)}
+  .ctl-head{font-family:var(--disp);font-weight:600;font-size:14px;margin-bottom:14px;color:var(--ink);
+    display:flex;align-items:center;gap:8px}
+  .ctl-head .num{background:var(--blue-primary);color:#ffffff;font-size:11px;width:20px;height:20px;border-radius:6px;
+    display:grid;place-items:center;font-weight:800}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  
+  /* Buttons */
+  .btn{cursor:pointer;font-family:var(--mono);font-size:12.5px;font-weight:600;padding:10px 15px;
+    border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);transition:.18s}
+  .btn:hover{border-color:var(--blue-light); background: var(--panel-2)}
+  .btn.primary{background: linear-gradient(135deg, #10b981, #34d399); color:#ffffff;border:none;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2)}
+  .btn.danger{background: linear-gradient(135deg, #ef4444, #f87171); color:#ffffff;border:none;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2)}
+  .btn-kill {padding: 5px 10px; font-size: 11px; margin-top: 8px; border-radius: 6px;}
+
+  /* Log Area */
+  .log-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.04)}
+  .log{display:flex;flex-direction:column;gap:9px;max-height:250px;overflow-y:auto;}
+  .entry{border:1px solid var(--line);border-left:4px solid var(--blue-primary);border-radius:9px;
+    padding:11px 13px;background:var(--panel-2);}
+  .entry.down-log{border-left-color:var(--red); background: #fff5f5;}
+  .entry .e-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:5px}
+  .entry .who{font-weight:700;font-size:12.5px}
+  .entry .why{color:var(--ink);font-size:11.5px;line-height:1.55}
+  footnote{display:block;color:var(--muted);font-size:11px;margin-top:18px;line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="title"><span class="z">Simulasi</span> Streaming</div>
+      <div class="subtitle">Dashboard monitoring visual infrastruktur multi-node jaringan streaming. Request riil didistribusikan lewat container load balancer menuju kontainer independen.</div>
+    </div>
+    <div class="badge">Infrastruktur: <b>Docker Compose Engine</b></div>
+  </header>
+
+  <!-- Navigasi Algoritma Nginx -->
+  <div class="algobar">
+    <span class="lbl">KONFIGURASI PROXY:</span>
+    <button class="algo active" data-algo="rr" onclick="setAlgo('rr')">Round Robin Mode</button>
+    <button class="algo"        data-algo="lc" onclick="setAlgo('lc')">Least Connection Mode</button>
+  </div>
+  <div class="algo-desc" id="algoDesc"></div>
+
+  <!-- Tampilan Status Kontainer Real-time -->
+  <div class="servers" id="servers"></div>
+
+  <!-- Panel Instruksi Praktikum -->
+  <div class="controls">
+    <div class="ctl-head"><span class="num">▶</span> Panduan Pengujian & Simulasi Jaringan Riil</div>
+    <p style="font-size: 13px; color: var(--ink); margin-bottom: 14px; line-height: 1.6;">
+      Aplikasi pembagian beban sesungguhnya berjalan pada port <b>8000</b>. Buka tab browser baru dan jalankan pengetesan riil untuk melihat toleransi kesalahan (Fault Tolerance):
+    </p>
+    <div class="row">
+      <button class="btn primary" onclick="window.open('http://localhost:8000', '_blank')">🌐 Buka Aplikasi Utama (Port 8000)</button>
+      <button class="btn" onclick="simulasiRequest()">🎲 Random</button>
+      <button class="btn danger" onclick="resetLogs()">↻ Bersihkan Log Aktivitas</button>
+    </div>
+  </div>
+
+  <!-- Log Aktivitas Gateway -->
+  <div class="log-wrap">
+    <div class="ctl-head"><span class="num">i</span> Log Aktivitas Jaringan & Health-Check</div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <footnote>
+    Status container di atas disinkronkan langsung dengan arsitektur orkestrasi <code>docker-compose.yml</code> milik Praktikum DevOps Informatika.
+  </footnote>
+
+</div>
+
+<script>
+/* ===================== STATE MANAGEMENT ===================== */
+const ORDER = ['A', 'B', 'C'];
+let servers = {
+  A: { id: 'A', active: true, name: 'Server A (Node 1)', host: 'server-a:80' },
+  B: { id: 'B', active: true, name: 'Server B (Node 2)', host: 'server-b:80' },
+  C: { id: 'C', active: true, name: 'Server C (Node 3)', host: 'server-c:80' }
+};
+
+let lastServer = -1;
+
+/* ===================== PENJELASAN ALGORITMA ===================== */
+const ALGO_DESC = {
+  rr : "<b>Round Robin Jaringan:</b> Berdasarkan berkas <code>nginx.conf</code>, kontainer proxy <mark>simulasi</mark> akan memutar request client secara seimbang (A → B → C) secara adil tepat pada layer aplikasi reverse-proxy.",
+  lc : "<b>Least Connection Jaringan:</b> Mengaktifkan parameter <code>least_conn</code> pada upstream block Nginx. Kontainer pembagi beban mendeteksi jumlah TCP handshake aktif pada internal docker network dan memilih node dengan sesi terkecil."
+};
+
+/* ===================== TOGGLE SIMULASI SERVER DOWN ===================== */
+function toggleServerState(s) {
+  servers[s].active = !servers[s].active;
+  
+  const log = document.getElementById('log');
+  const e = document.createElement('div');
+  
+  if(!servers[s].active) {
+    e.className = 'entry down-log';
+    e.innerHTML = `
+      <div class="e-top"><span class="who" style="color:var(--red)">⚠ NODE CRASH: ${servers[s].name}</span></div>
+      <div class="why">Container dihentikan. Nginx Gateway otomatis menandai host <code>${servers[s].host}</code> sebagai <b>Unreachable</b> dan mengeluarkan node dari antrean pembagian beban pada port 8000.</div>`;
+  } else {
+    e.className = 'entry';
+    e.style.borderLeftColor = 'var(--green)';
+    e.innerHTML = `
+      <div class="e-top"><span class="who" style="color:var(--green)">✓ NODE RECOVERED: ${servers[s].name}</span></div>
+      <div class="why">Container dinyalakan kembali. Mekanisme Health Check internal Nginx mendeteksi port 80 kembali terbuka. Node siap menerima request streaming kembali di port 8000.</div>`;
+  }
+  log.insertBefore(e, log.firstChild);
+  render();
+}
+
+/* ===================== RENDERING UTAMA ===================== */
+function render() {
+  const wrap = document.getElementById('servers');
+  wrap.innerHTML = ORDER.map(s => {
+    const act = servers[s].active;
+    return `
+    <div class="server ${!act ? 'down' : ''}">
+      <div class="srv-head">
+        <div>
+          <div class="srv-name">${servers[s].name}</div>
+          <div class="srv-host">${servers[s].host}</div>
+        </div>
+        <div class="conn-count">
+          <div class="n" style="color:${act ? 'var(--green)' : 'var(--red)'}">${act ? 'RUNNING' : 'STOPPED'}</div>
+          <div class="t">CONTAINER STATUS</div>
+        </div>
+      </div>
+      <div class="cpu-wrap">
+        <div class="cpu-top"><span>Ketersediaan Resource</span><span>${act ? '100% Sehat' : '0% Off'}</span></div>
+        <div class="cpu-track">
+          <div class="cpu-fill" style="width:${act ? '100' : '0'}%;background:${act ? 'var(--green)' : 'var(--red)'}"></div>
+        </div>
+        <div class="ovl-tag"><span class="dot"></span> FAILOVER ACTIVE — Aliran Data Dialihkan</div>
+      </div>
+      <div class="conns">
+        <div class="empty">${act ? '✓ Siap menyalurkan segmen video streaming' : '❌ Mati (Matikan via Docker Desktop / Tombol bawah)'}</div>
+      </div>
+      <button class="btn ${act ? 'danger' : 'primary'} btn-kill" onclick="toggleServerState('${s}')">
+        ${act ? '⚡ Matikan Server' : '🔌 Hidupkan Server'}
+      </button>
+    </div>`;
+  }).join('');
+}
+
+/* ===================== SIMULASI INTERAKSI DOCKER ===================== */
+function setAlgo(a) {
+  document.querySelectorAll('.algo').forEach(b => b.classList.toggle('active', b.dataset.algo === a));
+  document.getElementById('algoDesc').innerHTML = ALGO_DESC[a];
+}
+
+function simulasiRequest() {
+  // Mencari server yang aktif untuk merespons simulasi visual
+  const activeNodes = ORDER.filter(s => servers[s].active);
+  if(activeNodes.length === 0) {
+    alert("Semua node kontainer sedang mati! Silakan hidupkan minimal satu server.");
+    return;
+  }
+  
+  // Perputaran simulasi request logis
+  lastServer = (lastServer + 1) % ORDER.length;
+  let target = ORDER[lastServer];
+  
+  // Jika server yang dituju mati, lakukan rerouting otomatis (Failover)
+  if(!servers[target].active) {
+    target = activeNodes[0];
+  }
+
+  const log = document.getElementById('log');
+  const e = document.createElement('div');
+  e.className = 'entry';
+  e.innerHTML = `
+    <div class="e-top">
+      <span class="who">Incoming Client Request → http://localhost:8000/</span>
+      <span style="color:var(--blue-primary); font-weight:bold">Routed to ${servers[target].name}</span>
+    </div>
+    <div class="why">Zuul Reverse Proxy berhasil mendistribusikan packet streaming ke internal IP kontainer <code>${servers[target].host}</code> dengan kode status <b>HTTP 200 OK</b>.</div>`;
+  log.insertBefore(e, log.firstChild);
+}
+
+function resetLogs() {
+  document.getElementById('log').innerHTML = '<div class="empty">Log dibersihkan. Lakukan simulasi kembali.</div>';
+}
+
+/* ===================== INITIALIZATION ===================== */
+setAlgo('rr');
+resetLogs();
+render();
+</script>
+</body>
+</html>

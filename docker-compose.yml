@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  
+  simulasi:
+    build: ./load-balancer
+    ports:
+      - "8000:80"
+    depends_on:
+      - server-a
+      - server-b
+      - server-c
+
+  # Container Server Video A
+  server-a:
+    image: nginx:alpine
+    volumes:
+      - ./server-a:/usr/share/nginx/html
+
+  # Container Server Video B
+  server-b:
+    image: nginx:alpine
+    volumes:
+      - ./server-b:/usr/share/nginx/html
+
+  # Container Server Video C
+  server-c:
+    image: nginx:alpine
+    volumes:
+      - ./server-c:/usr/share/nginx/html
